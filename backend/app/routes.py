@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Query, Request, Response
+import secrets
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,30 @@ router = APIRouter(prefix="/api", tags=["URL"])
 
 def get_service(request: Request, db: Session = Depends(get_db)) -> UrlService:
     return UrlService(db, request.app.state.settings)
+
+
+def _client_ip(request: Request) -> str | None:
+    # Na Vercel a conexão chega pelo proxy dela; o IP real vem em x-real-ip,
+    # que a própria Vercel preenche (o visitante não consegue forjar).
+    if request.app.state.settings.on_vercel:
+        forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
+        ip = forwarded.split(",")[0].strip()
+        if ip:
+            return ip
+    return request.client.host if request.client else None
+
+
+def require_cleanup_auth(request: Request, authorization: str | None = Header(default=None)) -> None:
+    """Com CRON_SECRET definida, exige `Authorization: Bearer <CRON_SECRET>` (é o que o Cron
+    Job da Vercel envia). Sem ela, a limpeza só fica aberta fora da Vercel (máquina local, Docker)."""
+    settings = request.app.state.settings
+    if settings.cron_secret is None:
+        if settings.on_vercel:
+            raise HTTPException(status_code=401, detail="Defina CRON_SECRET para usar a limpeza")
+        return
+    expected = f"Bearer {settings.cron_secret}"
+    if not secrets.compare_digest((authorization or "").encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Não autorizado")
 
 
 def _base_url(request: Request) -> str:
@@ -55,10 +81,24 @@ def shorten_url(body: UrlRequest, request: Request, service: UrlService = Depend
     )
 
 
-@router.delete("/cleanup", status_code=204, summary="Remove as URLs expiradas")
+@router.delete(
+    "/cleanup",
+    status_code=204,
+    summary="Remove as URLs expiradas",
+    dependencies=[Depends(require_cleanup_auth)],
+)
 def cleanup(service: UrlService = Depends(get_service)):
     service.remove_expired()
     return Response(status_code=204)
+
+
+@router.get(
+    "/cleanup",
+    summary="Remove as URLs expiradas (chamada pelo Cron Job da Vercel)",
+    dependencies=[Depends(require_cleanup_auth)],
+)
+def cleanup_cron(service: UrlService = Depends(get_service)):
+    return {"removed": service.remove_expired()}
 
 
 @router.get(
@@ -126,6 +166,6 @@ def redirect(short_code: str, request: Request, service: UrlService = Depends(ge
         short_code,
         referrer=request.headers.get("referer"),
         user_agent=request.headers.get("user-agent"),
-        ip=request.client.host if request.client else None,
+        ip=_client_ip(request),
     )
     return RedirectResponse(original, status_code=302)

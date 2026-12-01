@@ -47,6 +47,10 @@ class Settings:
     timezone: str = "America/Sao_Paulo"
     enable_scheduler: bool = True
     visitor_hash_secret: str = field(default_factory=lambda: secrets.token_hex(32))
+    # Na Vercel a API não fica ligada o tempo todo: a limpeza vira um Cron Job
+    # (que chama /api/cleanup com CRON_SECRET) e o IP vem do cabeçalho x-real-ip.
+    on_vercel: bool = False
+    cron_secret: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -64,8 +68,12 @@ class Settings:
                 "Visitantes únicos podem ser contados em dobro após reiniciar a API."
             )
 
+        on_vercel = os.getenv("VERCEL") == "1"
+
         return cls(
             visitor_hash_secret=visitor_secret,
+            on_vercel=on_vercel,
+            cron_secret=os.getenv("CRON_SECRET", "").strip() or None,
             database_url=normalize_database_url(
                 raw_url, os.getenv("DATABASE_USERNAME"), os.getenv("DATABASE_PASSWORD")
             ),
@@ -77,5 +85,5 @@ class Settings:
             default_expiration_minutes=int(os.getenv("DEFAULT_EXPIRATION_MINUTES", "10080")),
             blacklisted_domains=_csv(os.getenv("BLACKLISTED_DOMAINS", "malicious.com,spam.net")),
             timezone=os.getenv("TIMEZONE", "America/Sao_Paulo"),
-            enable_scheduler=_bool(os.getenv("ENABLE_SCHEDULER", "true")),
+            enable_scheduler=_bool(os.getenv("ENABLE_SCHEDULER", "false" if on_vercel else "true")),
         )

@@ -42,9 +42,10 @@ O IP de quem clica não é guardado. Para contar pessoas diferentes, cada clique
 - **Banco de Dados**: PostgreSQL (SQLAlchemy 2 + psycopg 3), SQLite (testes)
 - **Validação**: Pydantic
 - **Análise de dados**: pandas, openpyxl (relatório Excel)
-- **Tarefas agendadas**: APScheduler (remove URLs expiradas de hora em hora)
+- **Tarefas agendadas**: APScheduler (remove URLs expiradas de hora em hora) ou Cron Job da Vercel (uma vez por dia)
 - **Testes**: pytest
 - **Contêinerização**: Docker
+- **Deploy**: Vercel + Neon (PostgreSQL)
 
 **Front-end** (pasta `frontend/`)
 - **Framework**: Angular 19
@@ -115,7 +116,7 @@ npm install
 npm start
 ```
 
-O front-end abre em `http://localhost:4200` e, em desenvolvimento, chama a API em `http://localhost:8080/api`.
+O front-end abre em `http://localhost:4200` e, em desenvolvimento, chama a API em `http://localhost:8080/api`. O endereço da API de produção fica em `frontend/src/environments/environment.ts`.
 
 ### Testes
 
@@ -160,6 +161,28 @@ curl -o relatorio.xlsx http://localhost:8080/api/{shortCode}/report?key={statsKe
 | `GET` | `/api/{shortCode}/report?key={statsKey}` | Baixa o relatório em Excel |
 | `GET` | `/api` | Lista as URLs |
 | `DELETE` | `/api/cleanup` | Remove as URLs expiradas |
+| `GET` | `/api/cleanup` | Remove as URLs expiradas (chamada pelo Cron Job da Vercel) |
+
+## ☁️ Deploy na Vercel
+
+O repositório vira dois projetos na Vercel, ligados ao mesmo GitHub:
+
+| Projeto | Root Directory | Configuração |
+|---|---|---|
+| API | `backend` | Preset FastAPI. A Vercel carrega o `app` de `app/main.py` |
+| Front-end | `frontend` | Preset Angular, Output Directory `dist/url-shortener-frontend/browser` |
+
+Variáveis de ambiente do projeto da API:
+
+| Variável | Valor |
+|---|---|
+| `DATABASE_URL` | Criada sozinha ao ligar um banco Neon em **Storage** |
+| `VISITOR_HASH_SECRET` | Chave aleatória fixa (`python -c "import secrets; print(secrets.token_hex(32))"`) |
+| `CRON_SECRET` | Outra chave aleatória. A Vercel envia essa chave ao chamar a limpeza diária |
+| `FRONTEND_URL` | Endereço do front-end, para onde vão os links expirados |
+| `CORS_ORIGINS` | Endereço do front-end, para liberar as chamadas do navegador |
+
+A limpeza dos links expirados roda uma vez por dia pelo Cron Job definido em `backend/vercel.json`.
 
 ## 📄 Documentação
 

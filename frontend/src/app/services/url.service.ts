@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface ShortenResponse {
   shortUrl: string;
@@ -42,9 +43,7 @@ export interface LinkStats {
   providedIn: 'root'
 })
 export class UrlService {
-  private apiUrl = isDevMode()
-    ? 'http://localhost:8080/api'
-    : 'https://short-url-ur3d.onrender.com/api';
+  private apiUrl = environment.apiUrl;
 
   constructor(
     private http: HttpClient,

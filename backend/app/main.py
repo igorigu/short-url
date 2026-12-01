@@ -65,3 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return "Welcome to the Short URL Service!"
 
     return app
+
+
+# Instância usada pela Vercel e por `uvicorn app.main:app`. Lê a configuração do ambiente.
+app = create_app()

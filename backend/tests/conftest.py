@@ -1,3 +1,10 @@
+import os
+
+# app.main cria a instância `app` ao ser importado (é o que a Vercel carrega).
+# Nos testes ela usa um banco em memória; cada teste monta o próprio app abaixo.
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault("VISITOR_HASH_SECRET", "segredo-de-teste")
+
 import pytest
 from fastapi.testclient import TestClient
 

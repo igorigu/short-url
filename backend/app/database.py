@@ -17,7 +17,15 @@ def build_engine(url: str) -> Engine:
         if url in ("sqlite://", "sqlite:///:memory:"):
             kwargs["poolclass"] = StaticPool
         return create_engine(url, **kwargs)
-    return create_engine(url, pool_pre_ping=True)
+    # pool_recycle: bancos serverless (Neon) fecham conexões paradas.
+    # prepare_threshold=None: sem prepared statements no servidor, para funcionar
+    # também pela conexão com pooling do Neon (PgBouncer).
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        connect_args={"prepare_threshold": None},
+    )
 
 
 _ADDED_COLUMNS = [
