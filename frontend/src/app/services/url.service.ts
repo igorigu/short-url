@@ -70,6 +70,15 @@ export class UrlService {
     return `${this.apiUrl}/${encodeURIComponent(shortCode)}/report?${params}`;
   }
 
+  /** Imagem do QR Code do link. Quem lê o QR conta como "QR Code" nas estatísticas. */
+  qrUrl(shortCode: string, format: 'svg' | 'png' = 'svg', download = false): string {
+    const params = new URLSearchParams({ format });
+    if (download) {
+      params.set('download', 'true');
+    }
+    return `${this.apiUrl}/${encodeURIComponent(shortCode)}/qr?${params}`;
+  }
+
   getOriginalUrl(shortCode: string): Observable<string> {
     return this.http.get(`${this.apiUrl}/${shortCode}`, { responseType: 'text' }).pipe(
       catchError((error: HttpErrorResponse) => {

@@ -64,6 +64,10 @@ export class LinkStatsComponent implements OnInit {
     return this.urlService.reportUrl(this.code, this.key);
   }
 
+  get qrPngUrl(): string {
+    return this.urlService.qrUrl(this.code, 'png', true);
+  }
+
   readonly hourBars = computed<Bar[]>(() => this.toBars(
     (this.stats()?.clicksByHour ?? []).map(h => ({ key: String(h.hour), clicks: h.clicks })),
     key => `${key}h`,

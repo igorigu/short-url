@@ -49,7 +49,7 @@ def test_unique_visitors_count_people_per_day():
         (day2, None, WHATSAPP, "z"),
         (day2, None, CHROME, None),
     ]
-    s = build_stats(pd.DataFrame(rows, columns=COLUMNS), datetime(2026, 1, 1), datetime(2026, 2, 1),
+    s = build_stats(pd.DataFrame(rows, columns=COLUMNS[:4]), datetime(2026, 1, 1), datetime(2026, 2, 1),
                     datetime(2026, 1, 2, 23))
     assert s["totalClicks"] == 5
     assert s["uniqueVisitors"] == 4

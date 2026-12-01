@@ -51,6 +51,10 @@ class Settings:
     # (que chama /api/cleanup com CRON_SECRET) e o IP vem do cabeçalho x-real-ip.
     on_vercel: bool = False
     cron_secret: str | None = None
+    # Quantos links o mesmo IP pode criar por hora (0 = sem limite).
+    shorten_limit_per_hour: int = 30
+    # Chave do Google Safe Browsing. Sem ela, a verificação de links perigosos fica desligada.
+    safe_browsing_api_key: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -74,6 +78,8 @@ class Settings:
             visitor_hash_secret=visitor_secret,
             on_vercel=on_vercel,
             cron_secret=os.getenv("CRON_SECRET", "").strip() or None,
+            shorten_limit_per_hour=int(os.getenv("SHORTEN_LIMIT_PER_HOUR", "30")),
+            safe_browsing_api_key=os.getenv("SAFE_BROWSING_API_KEY", "").strip() or None,
             database_url=normalize_database_url(
                 raw_url, os.getenv("DATABASE_USERNAME"), os.getenv("DATABASE_PASSWORD")
             ),

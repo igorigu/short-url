@@ -17,6 +17,8 @@ class Url(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     stats_token: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Código anônimo de quem criou o link (muda todo dia), usado só para limitar abusos.
+    creator_hash: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
 
     @property
     def minutes(self) -> int:
@@ -37,3 +39,5 @@ class Click(Base):
     referrer: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
     visitor_hash: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Por onde o clique chegou quando o link informa (ex.: "qr" para o QR Code).
+    via: Mapped[str | None] = mapped_column(String(16), nullable=True)

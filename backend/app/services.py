@@ -4,16 +4,23 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from sqlalchemy import delete, exists, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
-from app.errors import StatsNotFoundError, UrlExpiredError, UrlNotFoundError
+from app import safety
+from app.errors import (
+    RateLimitError,
+    StatsNotFoundError,
+    UnsafeUrlError,
+    UrlExpiredError,
+    UrlNotFoundError,
+)
 from app.models import Click, Url
 from app.short_code import generate_unique
 from app.stats import COLUMNS, build_stats
 from app.validators import UrlValidator
-from app.visitors import visitor_hash
+from app.visitors import creator_hash, visitor_hash
 
 log = logging.getLogger("short_url")
 
@@ -38,8 +45,28 @@ class UrlService:
         log.info("Fetching all URLs")
         return list(self.db.scalars(select(Url).order_by(Url.id)))
 
-    def shorten(self, original_url: str, minutes: int | None = None) -> Url:
+    def _check_rate_limit(self, creator: str | None, now: datetime) -> None:
+        limit = self.settings.shorten_limit_per_hour
+        if not creator or limit <= 0:
+            return
+        recent = self.db.scalar(
+            select(func.count())
+            .select_from(Url)
+            .where(Url.creator_hash == creator, Url.created_at >= now - timedelta(hours=1))
+        )
+        if recent >= limit:
+            raise RateLimitError(
+                f"Limite de {limit} links por hora atingido. Tente novamente mais tarde."
+            )
+
+    def shorten(self, original_url: str, minutes: int | None = None, ip: str | None = None) -> Url:
         formatted = self.validator.validate(original_url)
+        now = self._now()
+        creator = creator_hash(self.settings.visitor_hash_secret, ip, now.date())
+        self._check_rate_limit(creator, now)
+        key = self.settings.safe_browsing_api_key
+        if key and safety.is_unsafe(formatted, key):
+            raise UnsafeUrlError("Este link foi identificado como perigoso (golpe ou vírus) e não pode ser encurtado.")
         if minutes is None:
             minutes = self.settings.default_expiration_minutes
         code = generate_unique(
@@ -47,13 +74,14 @@ class UrlService:
             self.settings.short_code_length,
             self.settings.short_code_max_retries,
         )
-        created_at = self._now()
+        created_at = now
         url = Url(
             original_url=formatted,
             short_code=code,
             created_at=created_at,
             expires_at=created_at + timedelta(minutes=minutes),
             stats_token=secrets.token_urlsafe(16),
+            creator_hash=creator,
         )
         self.db.add(url)
         self.db.commit()
@@ -67,6 +95,7 @@ class UrlService:
         referrer: str | None = None,
         user_agent: str | None = None,
         ip: str | None = None,
+        via: str | None = None,
     ) -> str:
         url = self.db.scalar(select(Url).where(Url.short_code == short_code))
         if url is None:
@@ -84,6 +113,7 @@ class UrlService:
                 visitor_hash=visitor_hash(
                     self.settings.visitor_hash_secret, ip, user_agent, now.date()
                 ),
+                via=via,
             )
         )
         self.db.commit()
@@ -98,11 +128,17 @@ class UrlService:
 
     def _clicks_frame(self, url: Url) -> pd.DataFrame:
         rows = self.db.execute(
-            select(Click.clicked_at, Click.referrer, Click.user_agent, Click.visitor_hash)
+            select(Click.clicked_at, Click.referrer, Click.user_agent, Click.visitor_hash, Click.via)
             .where(Click.url_id == url.id)
             .order_by(Click.clicked_at)
         ).all()
         return pd.DataFrame(rows, columns=COLUMNS)
+
+    def get_by_code(self, short_code: str) -> Url:
+        url = self.db.scalar(select(Url).where(Url.short_code == short_code))
+        if url is None:
+            raise UrlNotFoundError(f"Short code not found: {short_code}")
+        return url
 
     def get_clicks(self, short_code: str, key: str) -> tuple[Url, pd.DataFrame, datetime]:
         url = self._authorized_url(short_code, key)

@@ -16,9 +16,27 @@
         <a class="icon-btn" [href]="result.shortUrl" target="_blank" rel="noopener" title="Abrir link" aria-label="Abrir link em nova aba">
           <app-icon name="external" [size]="17" />
         </a>
+        <button type="button" class="icon-btn" [class.on]="showQr" (click)="showQr = !showQr"
+                [attr.aria-expanded]="showQr" title="QR Code" aria-label="Mostrar QR Code">
+          <app-icon name="qr" [size]="17" />
+        </button>
         <app-copy-btn [text]="result.shortUrl" label="Copiar link" />
       </div>
     </div>
+
+    @if (showQr) {
+      <div class="qr">
+        <img [src]="qr('svg')" width="132" height="132" alt="QR Code do link curto" />
+        <div class="qr-text">
+          <strong>QR Code do link</strong>
+          <span>Use em impressos e apresentações. Quem chegar por ele aparece como "QR Code" nas estatísticas.</span>
+          <div class="qr-actions">
+            <a class="btn btn-soft btn-sm" [href]="qr('png', true)"><app-icon name="download" [size]="15" /> PNG</a>
+            <a class="btn btn-ghost btn-sm" [href]="qr('svg', true)"><app-icon name="download" [size]="15" /> SVG</a>
+          </div>
+        </div>
+      </div>
+    }
 
     <a class="stats-cta" [routerLink]="['/stats', result.shortCode]" [queryParams]="{ key: result.statsKey }">
       <span class="cta-icon"><app-icon name="chart" [size]="20" /></span>

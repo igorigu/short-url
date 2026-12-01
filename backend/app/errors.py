@@ -27,6 +27,14 @@ class StatsNotFoundError(Exception):
     pass
 
 
+class RateLimitError(Exception):
+    pass
+
+
+class UnsafeUrlError(Exception):
+    pass
+
+
 def error_response(
     request: Request, status: int, message: str, errors: dict[str, str] | None = None
 ) -> JSONResponse:
@@ -76,6 +84,16 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(StatsNotFoundError)
     async def _stats_not_found(request: Request, exc: StatsNotFoundError):
         return error_response(request, 404, str(exc))
+
+    @app.exception_handler(RateLimitError)
+    async def _rate_limited(request: Request, exc: RateLimitError):
+        log.warning("Rate limit reached - URI: %s", request.url.path)
+        return error_response(request, 429, str(exc))
+
+    @app.exception_handler(UnsafeUrlError)
+    async def _unsafe(request: Request, exc: UnsafeUrlError):
+        log.warning("Unsafe URL rejected - URI: %s", request.url.path)
+        return error_response(request, 400, str(exc))
 
     @app.exception_handler(UrlExpiredError)
     async def _expired(request: Request, exc: UrlExpiredError):

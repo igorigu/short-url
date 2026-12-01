@@ -1,4 +1,8 @@
+import io
 import secrets
+from typing import Literal
+
+import segno
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -28,26 +32,28 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-def require_cleanup_auth(request: Request, authorization: str | None = Header(default=None)) -> None:
-    """Com CRON_SECRET definida, exige `Authorization: Bearer <CRON_SECRET>` (é o que o Cron
-    Job da Vercel envia). Sem ela, a limpeza só fica aberta fora da Vercel (máquina local, Docker)."""
+def require_admin(request: Request, authorization: str | None = Header(default=None)) -> None:
+    """Rotas de administração (listar todos os links, limpeza).
+
+    Com CRON_SECRET definida, exige `Authorization: Bearer <CRON_SECRET>` (é o que o Cron
+    Job da Vercel envia). Sem ela, só ficam abertas fora da Vercel (máquina local, Docker)."""
     settings = request.app.state.settings
     if settings.cron_secret is None:
         if settings.on_vercel:
-            raise HTTPException(status_code=401, detail="Defina CRON_SECRET para usar a limpeza")
+            raise HTTPException(status_code=401, detail="Defina CRON_SECRET para usar esta rota")
         return
     expected = f"Bearer {settings.cron_secret}"
     if not secrets.compare_digest((authorization or "").encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Não autorizado")
 
 
-def _base_url(request: Request) -> str:
-    configured = request.app.state.settings.public_base_url
-    return configured or str(request.base_url).rstrip("/")
-
-
 def _short_url(request: Request, url: Url) -> str:
-    return f"{_base_url(request)}/api/{url.short_code}"
+    # PUBLIC_BASE_URL aponta para o site, que repassa /<código> para esta API (vercel.json
+    # do frontend). Sem ela, o link usa a própria API: <api>/api/<código>.
+    public = request.app.state.settings.public_base_url
+    if public:
+        return f"{public}/{url.short_code}"
+    return f"{str(request.base_url).rstrip('/')}/api/{url.short_code}"
 
 
 def _to_response(request: Request, url: Url) -> UrlResponse:
@@ -58,7 +64,12 @@ def _to_response(request: Request, url: Url) -> UrlResponse:
     )
 
 
-@router.get("", response_model=list[UrlResponse], summary="Lista todas as URLs encurtadas")
+@router.get(
+    "",
+    response_model=list[UrlResponse],
+    summary="Lista todas as URLs encurtadas (administração)",
+    dependencies=[Depends(require_admin)],
+)
 def list_urls(request: Request, service: UrlService = Depends(get_service)):
     return [_to_response(request, url) for url in service.list_all()]
 
@@ -70,10 +81,13 @@ def list_urls(request: Request, service: UrlService = Depends(get_service)):
     summary="Encurta uma URL",
     description="`minutes` é opcional. A resposta traz `statsKey`, a chave secreta "
     "para consultar as estatísticas do link. Ela só é mostrada aqui.",
-    responses={400: {"description": "Requisição inválida"}},
+    responses={
+        400: {"description": "Requisição inválida ou link perigoso"},
+        429: {"description": "Limite de links por hora atingido"},
+    },
 )
 def shorten_url(body: UrlRequest, request: Request, service: UrlService = Depends(get_service)):
-    url = service.shorten(body.url, body.minutes)
+    url = service.shorten(body.url, body.minutes, ip=_client_ip(request))
     return ShortenResponse(
         **_to_response(request, url).model_dump(),
         shortCode=url.short_code,
@@ -85,7 +99,7 @@ def shorten_url(body: UrlRequest, request: Request, service: UrlService = Depend
     "/cleanup",
     status_code=204,
     summary="Remove as URLs expiradas",
-    dependencies=[Depends(require_cleanup_auth)],
+    dependencies=[Depends(require_admin)],
 )
 def cleanup(service: UrlService = Depends(get_service)):
     service.remove_expired()
@@ -95,7 +109,7 @@ def cleanup(service: UrlService = Depends(get_service)):
 @router.get(
     "/cleanup",
     summary="Remove as URLs expiradas (chamada pelo Cron Job da Vercel)",
-    dependencies=[Depends(require_cleanup_auth)],
+    dependencies=[Depends(require_admin)],
 )
 def cleanup_cron(service: UrlService = Depends(get_service)):
     return {"removed": service.remove_expired()}
@@ -152,6 +166,38 @@ def report(
 
 
 @router.get(
+    "/{short_code}/qr",
+    summary="QR Code do link curto (SVG ou PNG)",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/svg+xml": {}, "image/png": {}}},
+        404: {"description": "Código não existe"},
+    },
+)
+def qr_code(
+    short_code: str,
+    request: Request,
+    format: Literal["svg", "png"] = Query(default="svg", description="Formato da imagem"),
+    download: bool = Query(default=False, description="Baixar como arquivo"),
+    service: UrlService = Depends(get_service),
+):
+    url = service.get_by_code(short_code)
+    # ?via=qr faz o clique aparecer como "QR Code" nas estatísticas.
+    qr = segno.make(f"{_short_url(request, url)}?via=qr", error="m")
+    buffer = io.BytesIO()
+    if format == "png":
+        qr.save(buffer, kind="png", scale=12, border=2)
+        media_type = "image/png"
+    else:
+        qr.save(buffer, kind="svg", scale=10, border=2, xmldecl=False, svgns=True)
+        media_type = "image/svg+xml"
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="qrcode-{short_code}.{format}"'
+    return Response(content=buffer.getvalue(), media_type=media_type, headers=headers)
+
+
+@router.get(
     "/{short_code}",
     status_code=302,
     response_class=RedirectResponse,
@@ -161,11 +207,17 @@ def report(
         404: {"description": "Código não existe"},
     },
 )
-def redirect(short_code: str, request: Request, service: UrlService = Depends(get_service)):
+def redirect(
+    short_code: str,
+    request: Request,
+    via: str | None = Query(default=None, include_in_schema=False),
+    service: UrlService = Depends(get_service),
+):
     original = service.resolve_and_count(
         short_code,
         referrer=request.headers.get("referer"),
         user_agent=request.headers.get("user-agent"),
         ip=_client_ip(request),
+        via="qr" if via == "qr" else None,
     )
     return RedirectResponse(original, status_code=302)

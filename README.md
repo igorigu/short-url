@@ -34,6 +34,8 @@ Cada link tem uma página de estatísticas própria, protegida por uma chave sec
 
 O IP de quem clica não é guardado. Para contar pessoas diferentes, cada clique recebe um código anônimo que muda todo dia.
 
+Cada link também tem um QR Code, e os cliques que chegam por ele aparecem separados nas estatísticas. Para evitar abuso, cada IP pode criar um número limitado de links por hora, e links de golpe ou vírus podem ser recusados pelo Google Safe Browsing.
+
 ## ⚙️ Tecnologias
 
 **Back-end** (pasta `backend/`)
@@ -159,9 +161,10 @@ curl -o relatorio.xlsx http://localhost:8080/api/{shortCode}/report?key={statsKe
 | `GET` | `/api/{shortCode}` | Redireciona para a URL original e registra o clique |
 | `GET` | `/api/{shortCode}/stats?key={statsKey}` | Estatísticas de cliques do link |
 | `GET` | `/api/{shortCode}/report?key={statsKey}` | Baixa o relatório em Excel |
-| `GET` | `/api` | Lista as URLs |
+| `GET` | `/api/{shortCode}/qr?format=svg\|png` | QR Code do link. Quem chega por ele aparece como "QR Code" nas estatísticas |
+| `GET` | `/api` | Lista as URLs (administração: exige `Authorization: Bearer {CRON_SECRET}`) |
 | `DELETE` | `/api/cleanup` | Remove as URLs expiradas |
-| `GET` | `/api/cleanup` | Remove as URLs expiradas (chamada pelo Cron Job da Vercel) |
+| `GET` | `/api/cleanup` | Remove as URLs expiradas (chamada pelo Cron Job da Vercel, exige a mesma chave) |
 
 ## ☁️ Deploy na Vercel
 
@@ -181,6 +184,9 @@ Variáveis de ambiente do projeto da API:
 | `CRON_SECRET` | Outra chave aleatória. A Vercel envia essa chave ao chamar a limpeza diária |
 | `FRONTEND_URL` | Endereço do front-end, para onde vão os links expirados |
 | `CORS_ORIGINS` | Endereço do front-end, para liberar as chamadas do navegador |
+| `PUBLIC_BASE_URL` | Endereço do front-end. O link curto vira `{PUBLIC_BASE_URL}/{código}`; o `frontend/vercel.json` repassa esses caminhos para a API |
+| `SHORTEN_LIMIT_PER_HOUR` | Opcional. Links que o mesmo IP pode criar por hora (padrão 30) |
+| `SAFE_BROWSING_API_KEY` | Opcional. Chave do Google Safe Browsing para recusar links de golpe e vírus |
 
 A limpeza dos links expirados roda uma vez por dia pelo Cron Job definido em `backend/vercel.json`.
 

@@ -153,3 +153,54 @@
     }
   }
 }
+
+.short-box .actions .icon-btn.on {
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+}
+
+.qr {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  animation: rise 0.25s ease both;
+
+  img {
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  .qr-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+
+    span {
+      color: var(--muted);
+    }
+  }
+
+  .qr-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .qr {
+    flex-direction: column;
+    text-align: center;
+
+    .qr-actions {
+      justify-content: center;
+    }
+  }
+}

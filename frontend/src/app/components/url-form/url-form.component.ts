@@ -203,6 +203,12 @@ export class UrlFormComponent {
       return 'Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.';
     }
     const message: string = err.error?.message ?? '';
+    if (err.status === 429) {
+      return 'Você criou muitos links em pouco tempo. Espere um pouco e tente de novo.';
+    }
+    if (message.includes('perigoso')) {
+      return 'Esse link foi marcado como perigoso (golpe ou vírus) e não pode ser encurtado.';
+    }
     if (message.startsWith('Blocked domain')) {
       return 'Esse site não é permitido aqui.';
     }

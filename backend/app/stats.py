@@ -13,7 +13,7 @@ _BOT_PATTERN = (
     r"|curl|wget|python-requests|httpx|aiohttp|go-http|okhttp|java/|headless|lighthouse"
 )
 
-COLUMNS = ["clicked_at", "referrer", "user_agent", "visitor_hash"]
+COLUMNS = ["clicked_at", "referrer", "user_agent", "visitor_hash", "via"]
 
 
 def empty_clicks() -> pd.DataFrame:
@@ -49,6 +49,8 @@ def enrich(clicks: pd.DataFrame) -> pd.DataFrame:
     df = clicks.copy()
     if "visitor_hash" not in df:
         df["visitor_hash"] = None
+    if "via" not in df:
+        df["via"] = None
     df["clicked_at"] = pd.to_datetime(df["clicked_at"])
     df["day"] = df["clicked_at"].dt.normalize()
     ua = df["user_agent"].fillna("").astype(str).str.lower()
@@ -84,6 +86,7 @@ def enrich(clicks: pd.DataFrame) -> pd.DataFrame:
         "Outro",
     )
     df["source"] = df["referrer"].fillna("").astype(str).map(_referrer_domain)
+    df.loc[df["via"].astype("object").eq("qr"), "source"] = "QR Code"
 
     hashes = df["visitor_hash"].astype("object")
     missing = hashes.isna()

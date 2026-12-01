@@ -1,8 +1,8 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CopyBtnComponent } from "../copy-btn/copy-btn.component";
 import { IconComponent } from '../icon/icon.component';
-import { ShortenResponse } from '../../services/url.service';
+import { ShortenResponse, UrlService } from '../../services/url.service';
 import { statsPageUrl } from '../../utils/stats-link';
 import { formatApiDate, parseApiDate, relativeTime } from '../../utils/dates';
 import { withoutProtocol } from '../../utils/urls';
@@ -15,6 +15,13 @@ import { withoutProtocol } from '../../utils/urls';
 })
 export class UrlResultComponent {
   @Input() result: ShortenResponse | null = null;
+
+  private readonly urlService = inject(UrlService);
+  showQr = false;
+
+  qr(format: 'svg' | 'png', download = false): string {
+    return this.result ? this.urlService.qrUrl(this.result.shortCode, format, download) : '';
+  }
 
   readonly withoutProtocol = withoutProtocol;
   readonly formatApiDate = formatApiDate;

@@ -47,6 +47,9 @@
          title="Planilha com resumo, cliques por dia, por horário, origem, aparelhos e todos os cliques">
         <app-icon name="download" [size]="15" /> Baixar relatório
       </a>
+      <a class="btn btn-ghost btn-sm" [href]="qrPngUrl" title="Imagem do QR Code para impressos (PNG)">
+        <app-icon name="qr" [size]="15" /> QR Code
+      </a>
       @if (!s.expired) {
         <app-copy-btn [text]="s.shortUrl" label="Copiar link" />
       }

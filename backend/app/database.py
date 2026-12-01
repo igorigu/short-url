@@ -31,6 +31,8 @@ def build_engine(url: str) -> Engine:
 _ADDED_COLUMNS = [
     ("tb_urls", "stats_token", "VARCHAR(64)"),
     ("tb_clicks", "visitor_hash", "VARCHAR(32)"),
+    ("tb_urls", "creator_hash", "VARCHAR(32)"),
+    ("tb_clicks", "via", "VARCHAR(16)"),
 ]
 
 
