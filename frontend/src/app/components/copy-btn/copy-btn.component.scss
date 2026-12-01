@@ -1,0 +1,14 @@
+:host {
+  display: inline-flex;
+}
+
+.btn.copied {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.icon-btn.copied {
+  color: var(--success);
+  background: var(--success-soft);
+}

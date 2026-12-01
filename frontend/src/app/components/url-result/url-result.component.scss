@@ -1,0 +1,155 @@
+.result {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed var(--line-strong);
+  animation: rise 0.3s ease both;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  .ok {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--success-soft);
+    color: var(--success);
+    flex-shrink: 0;
+  }
+
+  .title {
+    font-weight: 600;
+  }
+
+  .sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+}
+
+.short-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-tint);
+
+  .short-url {
+    min-width: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--brand-strong);
+    text-decoration: none;
+    word-break: break-all;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+
+    .icon-btn:hover {
+      background: var(--brand-tint);
+      color: var(--brand-strong);
+    }
+  }
+}
+
+.stats-cta {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow);
+
+    .cta-arrow {
+      transform: translateX(3px);
+      color: var(--brand);
+    }
+  }
+
+  .cta-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #dbeafe, #e0f2fe);
+    color: var(--brand-strong);
+    flex-shrink: 0;
+  }
+
+  .cta-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      font-size: 0.95rem;
+    }
+
+    span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  }
+
+  .cta-arrow {
+    color: var(--muted);
+    transition: transform 0.15s, color 0.15s;
+  }
+}
+
+.private {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.6rem;
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+
+  > app-icon {
+    color: var(--muted);
+  }
+
+  p {
+    flex: 1;
+    min-width: 220px;
+  }
+}
+
+@media (max-width: 600px) {
+  .short-box {
+    flex-direction: column;
+    align-items: stretch;
+
+    .actions {
+      justify-content: flex-end;
+    }
+  }
+}

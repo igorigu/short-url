@@ -1,0 +1,40 @@
+@if (items().length) {
+  <section class="my-links" aria-labelledby="my-links-title">
+    <div class="head">
+      <h2 id="my-links-title">Meus links <span class="count">{{ items().length }}</span></h2>
+      <span class="note">Salvos só neste navegador</span>
+    </div>
+
+    <ul class="card">
+      @for (link of items(); track link.shortCode) {
+        <li [class.expired]="link.expired">
+          <span class="avatar" [style.background]="link.colors.bg" [style.color]="link.colors.fg" aria-hidden="true">
+            {{ link.initial }}
+          </span>
+
+          <div class="info">
+            <a class="short" [href]="link.shortUrl" target="_blank" rel="noopener">{{ link.display }}</a>
+            <span class="original" [title]="link.originalUrl">{{ link.originalUrl }}</span>
+          </div>
+
+          <span class="pill" [class.expired]="link.expired" [title]="link.expiresExact">
+            {{ link.expired ? 'Expirado' : 'Expira ' + link.expiresLabel }}
+          </span>
+
+          <div class="actions">
+            <a class="btn btn-soft btn-sm" [routerLink]="['/stats', link.shortCode]" [queryParams]="{ key: link.statsKey }">
+              <app-icon name="chart" [size]="15" /> Estatísticas
+            </a>
+            @if (!link.expired) {
+              <app-copy-btn [text]="link.shortUrl" label="Copiar link" variant="icon" />
+            }
+            <button type="button" class="icon-btn danger" (click)="remove(link.shortCode)"
+                    [attr.aria-label]="'Tirar ' + link.display + ' da lista'" title="Tirar da lista (o link continua funcionando)">
+              <app-icon name="x" [size]="16" />
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}

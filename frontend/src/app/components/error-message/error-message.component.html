@@ -1,0 +1,12 @@
+@if (show) {
+  <div class="error-container" role="alert">
+    <app-icon name="alert" [size]="20" class="error-icon" />
+    <div class="error-content">
+      <p class="error-title">{{ title }}</p>
+      <p class="error-message">{{ message }}</p>
+      @if (note) {
+        <p class="error-note">{{ note }}</p>
+      }
+    </div>
+  </div>
+}

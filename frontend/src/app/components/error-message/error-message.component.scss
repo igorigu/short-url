@@ -1,0 +1,32 @@
+.error-container {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  animation: rise 0.25s ease both;
+}
+
+.error-icon {
+  color: var(--danger);
+  margin-top: 1px;
+}
+
+.error-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.error-message {
+  font-size: 0.875rem;
+  margin-top: 0.15rem;
+}
+
+.error-note {
+  font-size: 0.8rem;
+  margin-top: 0.35rem;
+  opacity: 0.8;
+}

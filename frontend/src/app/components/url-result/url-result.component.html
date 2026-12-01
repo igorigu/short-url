@@ -1,0 +1,38 @@
+@if (result) {
+  <div class="result" aria-live="polite">
+    <div class="result-head">
+      <span class="ok"><app-icon name="check" [size]="16" /></span>
+      <div>
+        <p class="title">Seu link está pronto!</p>
+        <p class="sub" [title]="'Válido até ' + formatApiDate(result.expiresAt)">
+          Expira {{ expiresIn }} · {{ formatApiDate(result.expiresAt) }}
+        </p>
+      </div>
+    </div>
+
+    <div class="short-box">
+      <a [href]="result.shortUrl" target="_blank" rel="noopener" class="short-url">{{ withoutProtocol(result.shortUrl) }}</a>
+      <div class="actions">
+        <a class="icon-btn" [href]="result.shortUrl" target="_blank" rel="noopener" title="Abrir link" aria-label="Abrir link em nova aba">
+          <app-icon name="external" [size]="17" />
+        </a>
+        <app-copy-btn [text]="result.shortUrl" label="Copiar link" />
+      </div>
+    </div>
+
+    <a class="stats-cta" [routerLink]="['/stats', result.shortCode]" [queryParams]="{ key: result.statsKey }">
+      <span class="cta-icon"><app-icon name="chart" [size]="20" /></span>
+      <span class="cta-text">
+        <strong>Acompanhe os cliques</strong>
+        <span>Veja quantas pessoas abriram, quando e de onde</span>
+      </span>
+      <app-icon name="arrow-right" [size]="18" class="cta-arrow" />
+    </a>
+
+    <div class="private">
+      <app-icon name="lock" [size]="15" />
+      <p>As estatísticas são só suas. Elas ficam salvas em <strong>Meus links</strong> neste navegador, e você pode copiar o endereço para abrir em outro lugar.</p>
+      <app-copy-btn [text]="statsUrl" label="Copiar link das estatísticas" variant="ghost" />
+    </div>
+  </div>
+}

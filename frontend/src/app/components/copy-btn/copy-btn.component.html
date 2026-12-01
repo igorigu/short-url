@@ -1,0 +1,13 @@
+@if (variant === 'icon') {
+  <button type="button" class="icon-btn" [class.copied]="isCopied" (click)="copyToClipboard()"
+          [attr.aria-label]="isCopied ? 'Copiado' : label" [title]="isCopied ? 'Copiado!' : label">
+    <app-icon [name]="isCopied ? 'check' : 'copy'" [size]="17" />
+  </button>
+} @else {
+  <button type="button" class="btn btn-sm" [class.btn-primary]="variant === 'primary'"
+          [class.btn-ghost]="variant === 'ghost'" [class.copied]="isCopied" (click)="copyToClipboard()">
+    <app-icon [name]="isCopied ? 'check' : 'copy'" [size]="16" />
+    {{ isCopied ? 'Copiado!' : label }}
+  </button>
+}
+<span class="sr-only" aria-live="polite">{{ isCopied ? 'Copiado para a área de transferência' : '' }}</span>

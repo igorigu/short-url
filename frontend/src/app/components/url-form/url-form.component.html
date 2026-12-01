@@ -1,0 +1,103 @@
+<section class="hero">
+  <span class="eyebrow"><app-icon name="sparkles" [size]="14" /> Grátis e sem cadastro</span>
+  <h1>Encurte links e veja <span class="accent">quem clica</span></h1>
+  <p>Cole um endereço longo, compartilhe o link curto e acompanhe os cliques: por dia, horário, aparelho e de onde vieram.</p>
+</section>
+
+<div class="card form-card">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <label for="url" class="field-label">Endereço para encurtar</label>
+    <div class="url-row">
+      <div class="input-wrap" [class.invalid]="urlInvalid">
+        <app-icon name="link" [size]="18" class="input-icon" />
+        <input
+          type="text"
+          id="url"
+          formControlName="url"
+          placeholder="Cole o endereço aqui"
+          autocomplete="url"
+          inputmode="url"
+          spellcheck="false"
+          [attr.aria-invalid]="urlInvalid"
+          aria-describedby="url-help"
+        >
+      </div>
+      <button type="submit" class="btn btn-primary submit" [disabled]="isLoading">
+        @if (isLoading) {
+          <span class="spinner" aria-hidden="true"></span> Encurtando…
+        } @else {
+          Encurtar
+        }
+      </button>
+    </div>
+    <p id="url-help" class="help" [class.error]="urlInvalid">
+      @if (urlInvalid) {
+        <app-icon name="alert" [size]="14" /> Digite um endereço válido, como exemplo.com ou https://exemplo.com/pagina
+      } @else {
+        Funciona com ou sem o https:// no começo.
+      }
+    </p>
+
+    <fieldset class="expiry">
+      <legend class="field-label">
+        Validade do link <span class="optional">(opcional)</span>
+      </legend>
+      <div class="chips" role="radiogroup" aria-label="Validade do link">
+        @for (opt of expiryOptions; track opt.value) {
+          <button type="button" class="chip" role="radio"
+                  [class.selected]="expiry === opt.value"
+                  [attr.aria-checked]="expiry === opt.value"
+                  (click)="selectExpiry(opt.value)">
+            {{ opt.label }}
+            @if (opt.value === 'default') { <span class="tag">padrão</span> }
+          </button>
+        }
+      </div>
+
+      @if (expiry === 'custom') {
+        <div class="custom">
+          <div class="steppers">
+            @for (f of customFields; track f.key) {
+              <div class="stepper">
+                <div class="stepper-row">
+                  <button type="button" class="step" (click)="step(f, -1)" [disabled]="!canStep(f, -1)"
+                          [attr.aria-label]="'Menos ' + f.step + ' ' + (f.step === 1 ? f.singular : f.label)">−</button>
+                  <input #inp type="text" inputmode="numeric" maxlength="3" [id]="'custom-' + f.key"
+                         [value]="part(f.key)"
+                         (focus)="inp.select()"
+                         (change)="setPart(f, inp)"
+                         (keydown.enter)="$event.preventDefault(); setPart(f, inp)"
+                         (keydown.arrowup)="$event.preventDefault(); step(f, 1)"
+                         (keydown.arrowdown)="$event.preventDefault(); step(f, -1)"
+                         [attr.aria-label]="f.label + ' (0 a ' + f.max + ')'">
+                  <button type="button" class="step" (click)="step(f, 1)" [disabled]="!canStep(f, 1)"
+                          [attr.aria-label]="'Mais ' + f.step + ' ' + (f.step === 1 ? f.singular : f.label)">+</button>
+                </div>
+                <label class="unit" [for]="'custom-' + f.key">{{ f.label }}</label>
+              </div>
+            }
+          </div>
+          <p class="summary">
+            <app-icon name="clock" [size]="15" />
+            <span>Vale por <strong>{{ customDuration }}</strong> · até {{ customUntil }}</span>
+          </p>
+          @if (customTotal >= maxMinutes) {
+            <p class="help">O máximo é 1 ano (365 dias).</p>
+          }
+        </div>
+      } @else if (expiry === 'default') {
+        <p class="help">Sem escolher nada, o link vale por 7 dias.</p>
+      }
+    </fieldset>
+  </form>
+
+  <app-error-message
+    [show]="!!error"
+    [message]="error || ''"
+    title="Não deu para encurtar"
+  ></app-error-message>
+
+  <app-url-result [result]="result"></app-url-result>
+</div>
+
+<app-my-links></app-my-links>

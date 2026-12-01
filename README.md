@@ -1,118 +1,176 @@
-[JAVA_BADGE]:https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white
-[SPRING_BADGE]:https://img.shields.io/badge/spring-%2382B54B.svg?style=for-the-badge&logo=spring&logoColor=white
-[JUNIT_BADGE]:https://img.shields.io/badge/JUnit5-25A162.svg?style=for-the-badge&logo=JUnit5&logoColor=white
-[MOCKITO_BADGE]:https://img.shields.io/badge/Mockito-4D4D4D.svg?style=for-the-badge&logo=Mockito&logoColor=white
+[PYTHON_BADGE]:https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54
+[FASTAPI_BADGE]:https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi
+[PANDAS_BADGE]:https://img.shields.io/badge/pandas-%23150458.svg?style=for-the-badge&logo=pandas&logoColor=white
+[POSTGRES_BADGE]:https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white
+[PYTEST_BADGE]:https://img.shields.io/badge/pytest-%23ffffff.svg?style=for-the-badge&logo=pytest&logoColor=2f9fe3
+[ANGULAR_BADGE]:https://img.shields.io/badge/angular-%23DD0031.svg?style=for-the-badge&logo=angular&logoColor=white
+[TYPESCRIPT_BADGE]:https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white
 [DOCKER_BADGE]:https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white
 
 <div align="center">
   <h1 style="font-weight: bold;">Encurtador de URL 🔗</h1>
 </div>
 
-![spring][SPRING_BADGE]
-![java][JAVA_BADGE]
+![python][PYTHON_BADGE]
+![fastapi][FASTAPI_BADGE]
+![pandas][PANDAS_BADGE]
+![postgres][POSTGRES_BADGE]
+![pytest][PYTEST_BADGE]
+![angular][ANGULAR_BADGE]
+![typescript][TYPESCRIPT_BADGE]
 ![docker][DOCKER_BADGE]
-![junit][JUNIT_BADGE]
-![mockito][MOCKITO_BADGE]
 
 <br>
 
 <p align="center">
-  <b>Projeto para o encurtamento de URLs.</b>
+  <b>Projeto para o encurtamento de URLs, com estatísticas de cliques e relatório em Excel.</b>
 </p>
 
 ## 🚀 Começando
 
-Este projeto é uma API de encurtamento de URL desenvolvida com Spring Boot, JPA, Lombok, Validation e PostgreSQL. As URLs que são armazenadas são verificadas pelas validações e tem um tempo de expiração definido pelo usuario.
+Este projeto é um encurtador de URL com uma API em Python (FastAPI, SQLAlchemy, Pydantic e PostgreSQL) e um front-end em Angular. As URLs são verificadas pelas validações e têm um tempo de expiração definido pelo usuário. Se o usuário não informar o tempo, o link vale por 7 dias.
+
+Cada link tem uma página de estatísticas própria, protegida por uma chave secreta. Ela mostra cliques, pessoas diferentes, cliques por dia e por horário, dispositivos, navegadores, sistemas e de onde as pessoas vieram. Os dados são agrupados com pandas, e a página tem um botão para baixar tudo em um relatório Excel (.xlsx).
+
+O IP de quem clica não é guardado. Para contar pessoas diferentes, cada clique recebe um código anônimo que muda todo dia.
 
 ## ⚙️ Tecnologias
 
-- **Linguagem**: Java 17
-- **Framework**: Spring Boot (Web, Jpa, Lombok, Validation)
-- **Banco de Dados**: PostgreSQL, H2 (testes)
-- **Ferramenta de construção**: Maven
-- **Testes**: JUnit 5, Mockito
+**Back-end** (pasta `backend/`)
+- **Linguagem**: Python 3.12
+- **Framework**: FastAPI + Uvicorn
+- **Banco de Dados**: PostgreSQL (SQLAlchemy 2 + psycopg 3), SQLite (testes)
+- **Validação**: Pydantic
+- **Análise de dados**: pandas, openpyxl (relatório Excel)
+- **Tarefas agendadas**: APScheduler (remove URLs expiradas de hora em hora)
+- **Testes**: pytest
 - **Contêinerização**: Docker
+
+**Front-end** (pasta `frontend/`)
+- **Framework**: Angular 19
+- **Linguagem**: TypeScript
+- **Deploy**: Vercel
 
 ## 🔄 Clonando
 
 Clone o projeto usando HTTPS:
 ```
-https://github.com/notAvoiid/short-url.git
+https://github.com/igorigu/short-url.git
 ```
 
 Ou, se preferir usar SSH:
 ```
-git@github.com:notAvoiid/short-url.git
+git@github.com:igorigu/short-url.git
 ```
 
 ## 🟢 Executando o projeto
+
+### Back-end
+
 ```bash
-# 1. Navegue até o diretório do projeto:
-cd short-url
+# 1. Navegue até o diretório da API:
+cd short-url/backend
 
-# 2. (Opcional) Para Linux: Verifica e para o PostgreSQL caso esteja sendo usado em background:
-sudo service postgresql stop
+# 2. Crie o ambiente virtual e instale as dependências:
+python -m venv .venv
+.venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
 
-# 3. Crie um arquivo na raiz do projeto chamado `.env`:
-touch .env 
+# 3. Crie o arquivo `.env` a partir do modelo:
+cp .env.example .env
 
 # 4. Abra o arquivo e substitua pelos valores apropriados:
 
 POSTGRES_DB=${POSTGRES_DB}
-POSTGRES_PASSWORD=${POSTGRES_USER}
-POSTGRES_USER=${POSTGRES_PASSWORD}
+POSTGRES_USER=${POSTGRES_USER}
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 
-SPRING_DATASOURCE_URL={SPRING_DATASOURCE_URL}
-SPRING_DATASOURCE_USERNAME={SPRING_DATASOURCE_USERNAME}
-SPRING_DATASOURCE_PASSWORD={SPRING_DATASOURCE_PASSWORD}
-SPRING_JPA_HIBERNATE_DDL_AUTO={SPRING_DDL_AUTO}
-SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_TIME_ZONE=America/Sao_Paulo
+DATABASE_URL=postgresql://usuario:senha@localhost:5432/short_url
+FRONTEND_URL=http://localhost:4200
+VISITOR_HASH_SECRET={VISITOR_HASH_SECRET}
 
-# 5. Altere as configurações no `application.yml:
+# Para testar sem PostgreSQL, use: DATABASE_URL=sqlite:///./short_url.db
+# Para gerar a VISITOR_HASH_SECRET: python -c "import secrets; print(secrets.token_hex(32))"
 
-spring:
-  datasource:
-    url=${DATABASE_URL}
-    username=${DATABASE_USERNAME}
-    password=${DATABASE_PASSWORD}
+# 5. (Opcional) Suba o PostgreSQL pelo docker-compose.yml:
+docker compose up -d db
 
-# 6. Faça o build da aplicação:
+# 6. Inicie a API:
+uvicorn app.main:create_app --factory --reload --env-file .env --port 8080
 
-mvn clean install
-
-# 7. Inicialize o projeto utilizando o docker-compose.yml:
-
-docker compose up -d
-
+# Ou suba tudo (API + banco) com Docker:
+docker compose up -d --build
 ```
+
+### Front-end
+
+```bash
+# 1. Navegue até o diretório do front-end:
+cd short-url/frontend
+
+# 2. Instale as dependências:
+npm install
+
+# 3. Inicie o projeto:
+npm start
+```
+
+O front-end abre em `http://localhost:4200` e, em desenvolvimento, chama a API em `http://localhost:8080/api`.
+
+### Testes
+
+```bash
+cd short-url/backend
+pytest
+```
+
 ## 📋 Exemplos de Uso
 
-**Criar URL encurtada:**
+**Criar URL encurtada** (`minutes` é opcional):
 ```bash
 curl -X POST -H "Content-Type: application/json" \
 -d '{"url": "https://www.example.com", "minutes": 3}' \
-http://localhost:8080/api/url
+http://localhost:8080/api/shorten
 ```
+
+A resposta traz o `shortUrl`, o `shortCode` e a `statsKey`, que é a chave das estatísticas do link.
 
 **Captura a URL criada:**
 ```bash
 curl -v http://localhost:8080/api/{shortCode}
 ```
 
-## Front-end
+**Estatísticas do link:**
+```bash
+curl http://localhost:8080/api/{shortCode}/stats?key={statsKey}
+```
 
-Acesse o github do front-end por meio deste link: https://github.com/notAvoiid/short-url-frontend
+**Relatório em Excel:**
+```bash
+curl -o relatorio.xlsx http://localhost:8080/api/{shortCode}/report?key={statsKey}
+```
+
+## 📍 Endpoints
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/api/shorten` | Cria a URL encurtada |
+| `GET` | `/api/{shortCode}` | Redireciona para a URL original e registra o clique |
+| `GET` | `/api/{shortCode}/stats?key={statsKey}` | Estatísticas de cliques do link |
+| `GET` | `/api/{shortCode}/report?key={statsKey}` | Baixa o relatório em Excel |
+| `GET` | `/api` | Lista as URLs |
+| `DELETE` | `/api/cleanup` | Remove as URLs expiradas |
 
 ## 📄 Documentação
 
 1. Certifique-se de que o projeto está rodando localmente.
-2. Navegue até `http://localhost:8080/swagger-ui/index.html#/` no seu navegador ou clique aqui segurando CTRL: [Swagger](http://localhost:8080/swagger-ui/index.html#/)  
+2. Navegue até `http://localhost:8080/docs` no seu navegador ou clique aqui segurando CTRL: [Swagger](http://localhost:8080/docs)
 
 ## 📫 Contribuição
 
 Para me ajudar a melhorar o projeto ou me ajudar a melhorar:
 
-1. Clone: `git clone https://github.com/notAvoiid/short-url.git` ou `git clone git@github.com:notAvoiid/short-url.git`
+1. Clone: `git clone https://github.com/igorigu/short-url.git` ou `git clone git@github.com:igorigu/short-url.git`
 2. Criando sua própria feature: `git checkout -b feature/NAME`
 3. Siga os padrões de commit.
 4. Abra um Pull Request explicando o problema resolvido ou a feature implementada. Prints com detalhes são importantes!

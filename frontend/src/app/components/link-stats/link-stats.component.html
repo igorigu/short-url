@@ -1,0 +1,163 @@
+<nav class="top-bar">
+  <a routerLink="/" class="back"><app-icon name="arrow-left" [size]="16" /> Voltar</a>
+</nav>
+
+@if (error()) {
+  <div class="card state">
+    <span class="state-icon danger"><app-icon name="alert" [size]="26" /></span>
+    <h1>Estatísticas indisponíveis</h1>
+    <p>{{ error() }}</p>
+    <a routerLink="/" class="btn btn-primary">Criar um link</a>
+  </div>
+} @else if (!stats()) {
+  <div class="skeleton" aria-busy="true" aria-label="Carregando estatísticas">
+    <div class="card sk-head"><span class="sk w60"></span><span class="sk w40"></span></div>
+    <div class="kpis">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="card kpi"><span class="sk w40"></span><span class="sk big"></span></div>
+      }
+    </div>
+    <div class="card sk-chart"></div>
+  </div>
+}
+
+@if (stats(); as s) {
+  <header class="card head">
+    <div class="head-main">
+      <div class="title-row">
+        <h1>{{ withoutProtocol(s.shortUrl) }}</h1>
+        <span class="pill" [class.expired]="s.expired">{{ s.expired ? 'Expirado' : 'Ativo' }}</span>
+      </div>
+      <a class="original" [href]="s.originalUrl" target="_blank" rel="noopener" [title]="s.originalUrl">
+        <app-icon name="arrow-right" [size]="14" /> {{ s.originalUrl }}
+      </a>
+      <div class="meta">
+        <span><app-icon name="calendar" [size]="14" /> Criado em {{ formatApiDate(s.createdAt) }}</span>
+        <span [title]="formatApiDate(s.expiresAt)">
+          <app-icon name="clock" [size]="14" />
+          {{ s.expired ? 'Expirou' : 'Expira' }} {{ expiresLabel() }}
+        </span>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load()" [disabled]="loading()" title="Buscar números atualizados">
+        <app-icon name="refresh" [size]="15" [class.spinning]="loading()" /> Atualizar
+      </button>
+      <a class="btn btn-ghost btn-sm" [href]="reportUrl" download
+         title="Planilha com resumo, cliques por dia, por horário, origem, aparelhos e todos os cliques">
+        <app-icon name="download" [size]="15" /> Baixar relatório
+      </a>
+      @if (!s.expired) {
+        <app-copy-btn [text]="s.shortUrl" label="Copiar link" />
+      }
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="Resumo">
+    <div class="card kpi">
+      <span class="kpi-icon blue"><app-icon name="pointer" [size]="18" /></span>
+      <span class="kpi-label">Cliques</span>
+      <span class="kpi-value">{{ s.totalClicks.toLocaleString('pt-BR') }}</span>
+      <span class="kpi-sub">{{ s.totalClicks ? 'robôs não entram na conta' : 'ninguém clicou ainda' }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-icon sky"><app-icon name="users" [size]="18" /></span>
+      <span class="kpi-label">Pessoas</span>
+      <span class="kpi-value">{{ s.uniqueVisitors.toLocaleString('pt-BR') }}</span>
+      <span class="kpi-sub" title="Pessoas diferentes em cada dia, somadas. Calculado sem guardar o IP de ninguém.">
+        {{ s.uniqueVisitors ? formatNumber(s.totalClicks / s.uniqueVisitors) + ' cliques por pessoa' : 'estimativa, sem guardar IP' }}
+      </span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-icon green"><app-icon name="trending" [size]="18" /></span>
+      <span class="kpi-label">Média por dia</span>
+      <span class="kpi-value">{{ formatNumber(s.averagePerDay) }}</span>
+      <span class="kpi-sub">desde a criação</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-icon amber"><app-icon name="clock" [size]="18" /></span>
+      <span class="kpi-label">Horário de pico</span>
+      <span class="kpi-value">{{ s.peakHour !== null ? s.peakHour + 'h' : '—' }}</span>
+      <span class="kpi-sub">{{ s.peakHour !== null ? 'das ' + s.peakHour + 'h às ' + s.peakHour + 'h59' : 'sem cliques ainda' }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-icon purple"><app-icon name="calendar" [size]="18" /></span>
+      <span class="kpi-label">Último clique</span>
+      <span class="kpi-value text">{{ s.lastClickAt ? lastClickLabel() : '—' }}</span>
+      <span class="kpi-sub">{{ s.lastClickAt ? formatApiDate(s.lastClickAt) : 'ninguém clicou ainda' }}</span>
+    </div>
+  </section>
+
+  @if (s.totalClicks === 0) {
+    <div class="card state empty">
+      <span class="state-icon"><app-icon name="share" [size]="26" /></span>
+      <h2>Ainda sem cliques</h2>
+      <p>Compartilhe o link e volte aqui para acompanhar. Os números aparecem assim que alguém abrir.</p>
+      @if (!s.expired) {
+        <app-copy-btn [text]="s.shortUrl" label="Copiar link para compartilhar" />
+      }
+    </div>
+  } @else {
+    <section class="card panel">
+      <div class="panel-head">
+        <h2>Cliques por dia</h2>
+        <span class="panel-note">máx. {{ plural(dayMax()) }} em um dia</span>
+      </div>
+      <div class="chart" role="img" aria-label="Gráfico de cliques por dia">
+        <div class="grid" aria-hidden="true"><span></span><span></span><span></span></div>
+        @for (bar of dayBars(); track $index) {
+          <div class="col" [attr.data-tip]="bar.tooltip" [class.first]="$first" [class.last]="$last">
+            @if (showDayCounts()) { <span class="count">{{ bar.clicks || '' }}</span> }
+            <div class="bar" [style.height.%]="bar.height" [class.zero]="!bar.clicks"></div>
+            <span class="axis">{{ bar.showLabel ? bar.label : '' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <h2>Cliques por horário</h2>
+        <span class="panel-note"><span class="dot"></span> pico · horário de Brasília</span>
+      </div>
+      <div class="chart hours" role="img" aria-label="Gráfico de cliques por hora do dia">
+        <div class="grid" aria-hidden="true"><span></span><span></span><span></span></div>
+        @for (bar of hourBars(); track $index) {
+          <div class="col" [attr.data-tip]="bar.tooltip" [class.first]="$first" [class.last]="$last" [class.peak]="bar.clicks > 0 && bar.clicks === hourMax()">
+            <div class="bar" [style.height.%]="bar.height" [class.zero]="!bar.clicks"></div>
+            <span class="axis">{{ bar.showLabel ? bar.label : '' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="breakdowns">
+      @for (group of breakdowns(); track group.title) {
+        <div class="card panel">
+          <div class="panel-head">
+            <h2><app-icon [name]="group.icon" [size]="16" /> {{ group.title }}</h2>
+          </div>
+          <ul>
+            @for (item of group.items; track item.name; let first = $first) {
+              <li [class.top]="first">
+                <div class="row">
+                  <span class="name">{{ item.name }}</span>
+                  <span class="num"><strong>{{ item.clicks }}</strong> · {{ item.percent }}%</span>
+                </div>
+                <div class="track"><div class="fill" [style.width.%]="item.percent"></div></div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  }
+
+  @if (s.botClicks > 0) {
+    <p class="bots">
+      <app-icon name="info" [size]="14" />
+      {{ s.botClicks }} {{ s.botClicks === 1 ? 'acesso automático' : 'acessos automáticos' }}
+      (robôs e pré-visualizações de WhatsApp, Telegram etc.) {{ s.botClicks === 1 ? 'ficou' : 'ficaram' }} de fora da contagem.
+    </p>
+  }
+}
