@@ -29,7 +29,7 @@
         <span class="pill" [class.expired]="s.expired">{{ s.expired ? 'Expirado' : 'Ativo' }}</span>
       </div>
       <a class="original" [href]="s.originalUrl" target="_blank" rel="noopener" [title]="s.originalUrl">
-        <app-icon name="arrow-right" [size]="14" /> {{ s.originalUrl }}
+        <app-icon name="arrow-right" [size]="14" /> <span class="original-text">{{ s.originalUrl }}</span>
       </a>
       <div class="meta">
         <span><app-icon name="calendar" [size]="14" /> Criado em {{ formatApiDate(s.createdAt) }}</span>
